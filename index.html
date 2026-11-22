@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DonghuaVerse & Anime Stream</title>
+  <title>DonghuaVerse & Anime Stream HD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- HLS.js for direct .m3u8 stream playback -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
       --bg-main: #0b0f19;
@@ -18,6 +20,7 @@
       --text-white: #f1f2f6;
       --text-muted: #8b9bb4;
       --border-color: #232f4a;
+      --green-live: #2ed573;
     }
 
     * {
@@ -75,6 +78,7 @@
       font-weight: 700;
       letter-spacing: 0.5px;
       text-transform: uppercase;
+      color: #fff;
     }
 
     .search-box {
@@ -158,12 +162,18 @@
     /* Video Player Modal / Area */
     #playerSection {
       display: none;
-      margin-bottom: 2rem;
+      margin-bottom: 2.2rem;
       background: #101726;
-      border: 1px solid var(--border-color);
+      border: 1px solid #2a3754;
       border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.6);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .player-container {
@@ -184,10 +194,10 @@
     }
 
     .player-details {
-      padding: 1.2rem;
+      padding: 1.4rem;
       display: flex;
       flex-direction: column;
-      gap: 0.8rem;
+      gap: 1rem;
     }
 
     .player-meta {
@@ -199,41 +209,106 @@
     }
 
     .player-title {
-      font-size: 1.3rem;
-      font-weight: 700;
+      font-size: 1.35rem;
+      font-weight: 800;
       color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .player-title .status-badge {
+      background: rgba(46, 213, 115, 0.15);
+      border: 1px solid var(--green-live);
+      color: var(--green-live);
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .player-title .status-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--green-live);
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+      100% { opacity: 1; transform: scale(1); }
     }
 
     .server-options {
       display: flex;
       gap: 0.5rem;
       flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .server-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 2px;
     }
 
     .server-btn {
       background: #19243d;
       border: 1px solid var(--border-color);
       color: var(--text-white);
-      padding: 0.35rem 0.8rem;
+      padding: 0.4rem 0.85rem;
       font-size: 0.78rem;
       border-radius: 6px;
       cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .server-btn:hover {
+      background: #233152;
+      border-color: #3b4d75;
     }
 
     .server-btn.active {
       background: var(--gold);
       color: #000;
-      font-weight: 700;
+      font-weight: 800;
+      border-color: var(--gold);
     }
 
     .episode-picker {
-      margin-top: 0.5rem;
+      margin-top: 0.4rem;
+      background: #0b101c;
+      padding: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
     }
 
-    .episode-picker h4 {
+    .episode-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.7rem;
+    }
+
+    .episode-header h4 {
       font-size: 0.9rem;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .episode-header span {
+      font-size: 0.75rem;
       color: var(--text-muted);
-      margin-bottom: 0.5rem;
     }
 
     .episode-grid {
@@ -241,23 +316,33 @@
       gap: 0.5rem;
       overflow-x: auto;
       padding-bottom: 0.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-color) transparent;
     }
 
     .ep-item {
       background: #182238;
       color: #fff;
       border: 1px solid var(--border-color);
-      padding: 0.4rem 0.85rem;
+      padding: 0.45rem 0.9rem;
       border-radius: 6px;
       cursor: pointer;
       font-size: 0.8rem;
-      font-weight: 600;
+      font-weight: 700;
       flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .ep-item:hover {
+      background: #253352;
+      border-color: #3f5482;
     }
 
     .ep-item.active {
       background: var(--accent);
       border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 71, 87, 0.4);
     }
 
     /* Grid Section */
@@ -287,47 +372,49 @@
 
     .anime-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 1.2rem;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 1.3rem;
     }
 
     @media (max-width: 600px) {
       .anime-grid {
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-        gap: 0.8rem;
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 0.85rem;
       }
       header {
         padding: 0.8rem 1rem;
       }
       main {
-        padding: 1rem;
+        padding: 1rem 0.8rem;
+      }
+      .player-details {
+        padding: 1rem 0.8rem;
       }
     }
 
     /* Card Item */
     .anime-card {
       background: var(--bg-card);
-      border-radius: 10px;
+      border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--border-color);
       cursor: pointer;
-      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.2s;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s;
       position: relative;
       display: flex;
       flex-direction: column;
     }
 
     .anime-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 10px 22px rgba(0,0,0,0.4);
-      background: var(--bg-card-hover);
-      border-color: #35476f;
+      transform: translateY(-6px);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.5);
+      border-color: var(--accent);
     }
 
     .card-thumb {
       width: 100%;
-      aspect-ratio: 3/4;
-      background: #1a233a;
+      aspect-ratio: 3/4.2;
+      background: #151e33;
       overflow: hidden;
       position: relative;
     }
@@ -340,31 +427,72 @@
     }
 
     .anime-card:hover .card-thumb img {
-      transform: scale(1.06);
+      transform: scale(1.07);
+    }
+
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .anime-card:hover .play-overlay {
+      opacity: 1;
+    }
+
+    .play-icon-circle {
+      width: 48px;
+      height: 48px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(255, 71, 87, 0.6);
+      transform: scale(0.85);
+      transition: transform 0.2s;
+    }
+
+    .anime-card:hover .play-icon-circle {
+      transform: scale(1);
+    }
+
+    .play-icon-circle svg {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+      margin-left: 2px;
     }
 
     .badge-ep {
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(4px);
-      padding: 3px 6px;
-      border-radius: 4px;
-      font-size: 0.7rem;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(6px);
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.72rem;
       font-weight: 700;
       color: #fff;
+      border: 1px solid rgba(255,255,255,0.1);
     }
 
     .badge-type {
       position: absolute;
       top: 8px;
       right: 8px;
-      padding: 3px 6px;
-      border-radius: 4px;
+      padding: 3px 7px;
+      border-radius: 5px;
       font-size: 0.65rem;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
 
     .badge-type.donghua {
@@ -378,7 +506,7 @@
     }
 
     .card-body {
-      padding: 0.8rem;
+      padding: 0.85rem;
       display: flex;
       flex-direction: column;
       flex: 1;
@@ -386,10 +514,10 @@
     }
 
     .card-title {
-      font-size: 0.88rem;
+      font-size: 0.92rem;
       font-weight: 700;
-      line-height: 1.3;
-      margin-bottom: 0.4rem;
+      line-height: 1.35;
+      margin-bottom: 0.45rem;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -401,7 +529,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.72rem;
+      font-size: 0.73rem;
       color: var(--text-muted);
     }
 
@@ -414,10 +542,10 @@
 
     .card-rating {
       color: var(--gold);
-      font-weight: 700;
+      font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
     }
 
     /* Custom Stream Modal */
@@ -439,21 +567,22 @@
     }
     .custom-input-group input {
       flex: 1;
-      min-width: 200px;
+      min-width: 220px;
       background: #0d1320;
       border: 1px solid var(--border-color);
       border-radius: 6px;
-      padding: 0.5rem 0.8rem;
+      padding: 0.6rem 0.9rem;
       color: #fff;
       font-size: 0.85rem;
+      outline: none;
     }
     .custom-input-group button {
       background: var(--accent);
       color: #fff;
       border: none;
-      padding: 0.5rem 1.2rem;
+      padding: 0.6rem 1.4rem;
       border-radius: 6px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -475,33 +604,33 @@
   <header>
     <a href="#" class="brand" onclick="filterCategory('all')">
       ⚡ Donghua<span>Zone</span>
-      <span class="tag-donghua">HD</span>
+      <span class="tag-donghua">HD STREAM</span>
     </a>
 
     <div class="search-box">
       <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-      <input type="text" id="searchInput" placeholder="Cari donghua / anime... (Soul Land, BTTH, Jujutsu...)" onkeyup="handleSearch()">
+      <input type="text" id="searchInput" placeholder="Cari donghua / anime... (BTTH, Soul Land, Perfect World, Solo Leveling...)" onkeyup="handleSearch()">
     </div>
   </header>
 
   <!-- Filter Category Tabs -->
   <div class="tabs-bar">
-    <button class="tab-btn active" onclick="filterCategory('all', this)">Semua</button>
-    <button class="tab-btn" onclick="filterCategory('donghua', this)">🇨🇳 Donghua (Cultivation/3D)</button>
+    <button class="tab-btn active" onclick="filterCategory('all', this)">Semua Koleksi</button>
+    <button class="tab-btn" onclick="filterCategory('donghua', this)">🇨🇳 Donghua 3D (Cultivation)</button>
     <button class="tab-btn" onclick="filterCategory('anime', this)">🇯🇵 Anime Jepun</button>
-    <button class="tab-btn" onclick="filterCategory('trending', this)">🔥 Paling Popular</button>
-    <button class="tab-btn" onclick="toggleCustomPlayer(this)">🔗 Main URL Sendiri</button>
+    <button class="tab-btn" onclick="filterCategory('trending', this)">🔥 Paling Popular / Top Rated</button>
+    <button class="tab-btn" onclick="toggleCustomPlayer(this)">🔗 Main Link Video Sendiri</button>
   </div>
 
   <main>
     <!-- Custom Video URL Input (Optional) -->
     <div id="customPlayerBox" class="stream-dialog" style="display:none;">
-      <h3>⚡ Main Video Terus (Direct MP4 / M3U8 Stream / Embed)</h3>
+      <h3>⚡ Main Video Terus (Direct MP4 / M3U8 Stream / Embed Link)</h3>
       <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.8rem;">
-        Masukkan link video streaming (mp4, m3u8 atau link embed) untuk ditonton tanpa iklan:
+        Masukkan pautan video streaming langsung (.mp4, .m3u8 atau pautan embed) untuk ditonton secara lancar:
       </p>
       <div class="custom-input-group">
-        <input type="text" id="customVideoUrl" placeholder="https://example.com/stream.m3u8 atau video.mp4">
+        <input type="text" id="customVideoUrl" placeholder="https://contoh.com/video.mp4 atau https://contoh.com/stream.m3u8">
         <button onclick="playCustomLink()">Mainkan Sekarang</button>
       </div>
     </div>
@@ -509,22 +638,31 @@
     <!-- Active Video Player Section -->
     <section id="playerSection">
       <div class="player-container">
-        <iframe id="videoPlayerFrame" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+        <iframe id="videoPlayerFrame" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
         <video id="html5VideoPlayer" controls style="display:none;" playsinline></video>
       </div>
       <div class="player-details">
         <div class="player-meta">
           <div>
-            <h2 class="player-title" id="nowPlayingTitle">Tajuk Donghua</h2>
-            <p id="nowPlayingDesc" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">Penerangan ringkas...</p>
+            <h2 class="player-title">
+              <span id="nowPlayingTitle">Tajuk Donghua</span>
+              <span class="status-badge" id="playerStatus">HD STREAM READY</span>
+            </h2>
+            <p id="nowPlayingDesc" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px; max-width: 900px; line-height: 1.5;">Penerangan ringkas...</p>
           </div>
-          <div class="server-options" id="serverButtons">
-            <!-- Server Options loaded dynamically -->
+          <div class="server-options">
+            <span class="server-label">Server:</span>
+            <div id="serverButtons" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <!-- Server Options loaded dynamically -->
+            </div>
           </div>
         </div>
 
         <div class="episode-picker">
-          <h4>Pilih Episod:</h4>
+          <div class="episode-header">
+            <h4>Pilih Episod Penuh (Full Episodes):</h4>
+            <span id="epTotalNotice">Klik mana-mana nombor episod di bawah untuk terus menonton</span>
+          </div>
           <div class="episode-grid" id="episodeList">
             <!-- Episodes loaded dynamically -->
           </div>
@@ -535,7 +673,7 @@
     <!-- Main Content Title -->
     <div class="section-header">
       <h2 class="section-title" id="gridTitle">Koleksi Donghua & Anime Terkini</h2>
-      <span id="itemCount" style="color: var(--text-muted); font-size: 0.85rem;"></span>
+      <span id="itemCount" style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600;"></span>
     </div>
 
     <!-- Grid List -->
@@ -545,158 +683,252 @@
   </main>
 
   <footer>
-    <p>⚡ DonghuaZone Stream Web App &copy; 2026. Sedia layan anime & donghua terus dalam browser.</p>
+    <p>⚡ DonghuaZone Stream Web App &copy; 2026. Penstriman rasmi definisi tinggi terus dalam pelayar anda.</p>
   </footer>
 
   <script>
-    // Database Katalog Tempatan Donghua & Anime Popular
+    // Database Katalog Tempatan Donghua & Anime Popular dengan Gambar Asal & Episod Penuh
     const CATALOG = [
       {
         id: "btth",
         title: "Battle Through the Heavens (Doupo Cangqiong)",
-        alias: "BTTH / Xiao Yan",
+        alias: "BTTH / Xiao Yan / 斗破苍穹",
         type: "donghua",
         episodesCount: 130,
-        currentEp: "Ep 118",
+        currentEp: "Ep 120+ (Full)",
         genre: "Cultivation, Xianxia, Action",
-        rating: "9.6",
-        poster: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Kisah Xiao Yan, anak muda genius yang kehilangan kekuatannya secara tiba-tiba sebelum bangkit semula dengan bimbingan Yao Chen untuk menuntut bela dan membina nama di Benua Dou Qi.",
-        embedBase: "https://www.youtube.com/embed/videoseries?list=PLbakWosU0sfhGsmLCEzVpYpX_3mG6p_5W",
-        sources: [
-          { name: "Server VIP 1 (Fast)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" },
-          { name: "Server VIP 2 (HD)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" }
+        rating: "9.8",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx219986-AJSNzqbspfOY.jpg",
+        synopsis: "Kisah Xiao Yan, anak muda genius yang kehilangan kekuatannya secara tiba-tiba sebelum bangkit semula dengan bimbingan Roh Yao Chen untuk menuntut bela dan membina nama di Benua Dou Qi.",
+        playlistId: "PLvDxB6IsQoFGMm4ek458Hoxd7Gw_nAGG1",
+        fullVidId: "dpqsyufBpu4", // EP01-174 Full Version Yuewen Animation
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: All-In-One Full Movie", type: "video", vid: "dpqsyufBpu4" },
+          { name: "🎬 Server 3: Battle of Two Emperors", type: "video", vid: "0iPqf7DbnNc" }
         ]
       },
       {
         id: "soul-land",
-        title: "Soul Land 2: The Unrivaled Tang Sect (Douluo Dalu II)",
-        alias: "Soul Land 2",
+        title: "Soul Land 1 & 2 (Douluo Dalu)",
+        alias: "Soul Land 2 / Tang San / 斗罗大陆",
         type: "donghua",
-        episodesCount: 80,
-        currentEp: "Ep 72",
+        episodesCount: 160,
+        currentEp: "Ep 160+ (Full)",
         genre: "Fantasy, Martial Arts, Romance",
-        rating: "9.4",
-        poster: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500&auto=format&fit=crop&q=80",
-        synopsis: "10,000 tahun selepas Tang San menjadi Dewa, Tang Sect kini semakin merosot. Huo Yuhao memulakan perjalanan baru dengan semangat Roh Mata Roh untuk menghidupkan semula Tang Sect.",
-        sources: [
-          { name: "Server VIP 1 (HD)", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" }
+        rating: "9.7",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101920-g7P83Uveo26D.png",
+        synopsis: "Tang San mencuri ajaran rahsia Tang Sect lalu membunuh diri dan terlahir semula di Benua Douluo. Dengan Roh Rumput Biru Perak dan Tukul Clear Sky, dia membina semula kegemilangan Tang Sect.",
+        playlistId: "PLxIumIYapv_vqjDFgnynTNOqk2nUXVQ90",
+        fullVidId: "fxojuZzQ3Xg", // EP01-130 Full Version
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: Soul Land 1 (EP1-130 Full)", type: "video", vid: "fxojuZzQ3Xg" },
+          { name: "💎 Server 3: Soul Land 2 (EP1-100 Full)", type: "video", vid: "JGErzLYyn-U" }
         ]
       },
       {
         id: "perfect-world",
         title: "Perfect World (Wanmei Shijie)",
-        alias: "Shi Hao",
+        alias: "Shi Hao / Huang Tian Di / 完美世界",
         type: "donghua",
         episodesCount: 180,
-        currentEp: "Ep 175",
+        currentEp: "Ep 180+ (Full)",
         genre: "Xianxia, Godhood, Adventure",
-        rating: "9.5",
-        poster: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Shi Hao dilahirkan dengan Tulang Tertinggi yang telah dirampas secara kejam sewaktu kecil. Dengan tekad membara, dia bertapa dan menentang takdir menjadi makhluk tertinggi.",
-        sources: [
-          { name: "Server Utama", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" }
-        ]
-      },
-      {
-        id: "shrouded-heavens",
-        title: "Shrouded Heavens (Zhe Tian)",
-        alias: "Ye Fan",
-        type: "donghua",
-        episodesCount: 90,
-        currentEp: "Ep 84",
-        genre: "Sci-Fi, Cultivation, Mystery",
-        rating: "9.1",
-        poster: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Di puncak Gunung Tai, sembilan naga gergasi menarik keranda gangsa purba dari angkasa lepas, membawa Ye Fan dan rakan-rakannya merentasi bintang ke dunia pertapaan purba.",
-        sources: [
-          { name: "Server VIP 1", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackSeeTheWorld.mp4" }
+        rating: "9.7",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120218-J6LXCFOHO9cT.jpg",
+        synopsis: "Shi Hao dilahirkan dengan Tulang Tertinggi yang telah dirampas secara kejam sewaktu kecil. Dengan tekad membara, dia bertapa dan menentang takdir menjadi makhluk tertinggi yang menggoncang seluruh semesta.",
+        playlistId: "PLhyyHuN0XkjbuWOH5m-7vmSaVAoxncSw-",
+        fullVidId: "A997U9lgDxc", // EP01-130 Full
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: EP01-130 Full Version", type: "video", vid: "A997U9lgDxc" },
+          { name: "🌟 Server 3: EP01-200 Full Series", type: "video", vid: "ujbcAwtb-Yk" }
         ]
       },
       {
         id: "renegade-immortal",
         title: "Renegade Immortal (Xian Ni)",
-        alias: "Wang Lin",
+        alias: "Wang Lin / 仙逆",
         type: "donghua",
-        episodesCount: 65,
-        currentEp: "Ep 60",
+        episodesCount: 80,
+        currentEp: "Ep 75+ (Full)",
         genre: "Dark Xianxia, Revenge, Cultivation",
-        rating: "9.7",
-        poster: "https://images.unsplash.com/photo-1514539079130-25950c84af65?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Wang Lin, seorang pemuda biasa yang tidak mempunyai bakat semula jadi untuk berkultivasi, menemui manik misteri dan menempuh jalan berdarah untuk mencapai keabadian.",
-        sources: [
-          { name: "Server VIP 1", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4" }
+        rating: "9.9",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137653-1wHbCVvABGOr.png",
+        synopsis: "Wang Lin, seorang pemuda biasa yang tidak mempunyai bakat kultivasi, menemui manik misteri Tian Ni Pearl dan menempuh jalan berdarah, dingin dan kejam untuk menuntut bela dan mencapai keabadian sejati.",
+        playlistId: "PLAV8AqZgfhJscP8pvv6zN7gEUXpMzAiLd",
+        fullVidId: "AvrsnNTAcTc", // EP01-100 Full
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: EP01-100 Full Collection", type: "video", vid: "AvrsnNTAcTc" },
+          { name: "⚔️ Server 3: EP01-71 Full", type: "video", vid: "6qzSecTMRVg" }
         ]
       },
       {
         id: "swallowed-star",
         title: "Swallowed Star (Tunshi Xingkong)",
-        alias: "Luo Feng",
+        alias: "Luo Feng / 吞噬星空",
         type: "donghua",
-        episodesCount: 140,
-        currentEp: "Ep 132",
+        episodesCount: 150,
+        currentEp: "Ep 150+ (Full)",
         genre: "Sci-Fi, Cultivation, Mecha",
+        rating: "9.6",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx117012-l2rktMbQbn0Z.png",
+        synopsis: "Bumi diserang virus RR yang menyebabkan mutasi haiwan ganas gergasi. Luo Feng bangkit menjadi pahlawan pertahanan bumi dan akhirnya meneroka luasnya galaksi alam semesta dan dimensi kosmik.",
+        playlistId: "PLAV8AqZgfhJv5JMxEzh_bpou2_Ogzaaac",
+        fullVidId: "4tk4uI5BzTw", // EP01-155 Full
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: EP01-155 Full Collection", type: "video", vid: "4tk4uI5BzTw" },
+          { name: "🚀 Server 3: EP01-170 Full Version", type: "video", vid: "MrCmUHxifMw" }
+        ]
+      },
+      {
+        id: "shrouded-heavens",
+        title: "Shrouded Heavens (Zhe Tian)",
+        alias: "Ye Fan / 遮天",
+        type: "donghua",
+        episodesCount: 90,
+        currentEp: "Ep 85+ (Full)",
+        genre: "Sci-Fi, Cultivation, Mystery",
         rating: "9.3",
-        poster: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Bumi diserang virus RR yang menyebabkan mutasi haiwan ganas. Luo Feng bangkit menjadi pahlawan pertahanan bumi dan akhirnya meneroka luasnya galaksi alam semesta.",
-        sources: [
-          { name: "Server VIP 1", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4" }
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137671-PzYKwpStSLIF.png",
+        synopsis: "Di puncak Gunung Tai, sembilan naga gergasi menarik keranda gangsa purba dari angkasa lepas, membawa Ye Fan dan rakan-rakannya merentasi bintang ke dunia pertapaan purba Big Dipper.",
+        playlistId: "PLOfkpbpwguLRT2mefkmPVVGGkjGOrTp4_",
+        fullVidId: "q-idq_6XubM", // EP01-10 Full
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: Episod 1-10 Full Block", type: "video", vid: "q-idq_6XubM" },
+          { name: "🌟 Server 3: Episod 11-20 Full Block", type: "video", vid: "D3FmdDUSVEU" }
+        ]
+      },
+      {
+        id: "mortal-journey",
+        title: "A Record of a Mortal's Journey (Fanren Xiu Xian Chuan)",
+        alias: "Han Li / 凡人修仙传",
+        type: "donghua",
+        episodesCount: 120,
+        currentEp: "Ep 115+ (Full)",
+        genre: "Realistic Cultivation, Xianxia",
+        rating: "9.8",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx185861-6LdD7KzWrjZ9.jpg",
+        synopsis: "Han Li, anak orang miskin dari kampung biasa secara tidak sengaja menyertai sekte kecil. Tanpa bakat istimewa, dia mengandungi botol hijau misteri dan kebijaksanaannya yang teliti untuk terus hidup dalam dunia pertapaan yang zalim.",
+        playlistId: "PLBakWosU0sfhr6k1-ldCYx05AYZ8HwslC",
+        fullVidId: "lPZ7tf6C0hs", // EP1-100 collection
+        servers: [
+          { name: "⚡ Server 1: Playlist Bilibili Official", type: "playlist" },
+          { name: "🔥 Server 2: EP1-100 Full Collection", type: "video", vid: "lPZ7tf6C0hs" },
+          { name: "💎 Server 3: Remake EP1-72 Collection", type: "video", vid: "LXDouB-6zMM" }
+        ]
+      },
+      {
+        id: "martial-universe",
+        title: "Martial Universe (Wu Dong Qian Kun)",
+        alias: "Lin Dong / 武动乾坤",
+        type: "donghua",
+        episodesCount: 60,
+        currentEp: "Ep 60 (S1-S5 Tamat)",
+        genre: "Cultivation, Action, Adventure",
+        rating: "9.5",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx107744-8NhDOz5rBpsu.jpg",
+        synopsis: "Lin Dong menemui talisman batu misteri yang mengubah nasibnya daripada seorang budak hina kepada pejuang terkuat yang menggegar benua demi membalas dendam untuk ayahnya.",
+        playlistId: "PLvDxB6IsQoFGvbHAPs1Cm59c__Frone_o",
+        fullVidId: "hE7gLygxzss", // S1-5 Full
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: Season 1-5 (EP01-60 Full)", type: "video", vid: "hE7gLygxzss" },
+          { name: "⚔️ Server 3: S1-6 Full Collection", type: "video", vid: "Hz8Yj9bAzEE" }
+        ]
+      },
+      {
+        id: "a-will-eternal",
+        title: "A Will Eternal (Yi Nian Yong Heng)",
+        alias: "Bai Xiaochun / 一念永恒",
+        type: "donghua",
+        episodesCount: 120,
+        currentEp: "Ep 120+ (Full)",
+        genre: "Comedy, Cultivation, Action",
+        rating: "9.6",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx110595-vHd33fbqdK6B.png",
+        synopsis: "Bai Xiaochun, seorang pemuda yang sangat takut mati dan taksub mahu hidup abadi, menyalakan colok kemenyan dan ditarik masuk ke sekte pertapaan di mana kekecohan kelakar dan kehebatannya bermula.",
+        playlistId: "PLsiKVxjbhrsk0Tn0hWp4Eb4mqGIeqVVoQ",
+        fullVidId: "U9_cczDq07U", // S1 EP01-52 Full
+        servers: [
+          { name: "⚡ Server 1: Playlist Episod (Penuh)", type: "playlist" },
+          { name: "🔥 Server 2: S1 EP01-52 Full Episode", type: "video", vid: "U9_cczDq07U" },
+          { name: "✨ Server 3: EP01-129 Full Version", type: "video", vid: "ILsxDtmjHsE" }
         ]
       },
       {
         id: "solo-leveling",
         title: "Solo Leveling (Ore dake Level Up na Ken)",
-        alias: "Sung Jin-Woo",
+        alias: "Sung Jin-Woo / 나 혼자만 레벨업",
         type: "anime",
-        episodesCount: 12,
-        currentEp: "Ep 12 (Tamat)",
+        episodesCount: 25,
+        currentEp: "Ep 25 (Full Story)",
         genre: "Action, Fantasy, System",
-        rating: "9.2",
-        poster: "https://images.unsplash.com/photo-1563089145-599997674d42?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Dunia di mana pemburu bertarung dengan monster di dalam dungeon. Sung Jin-woo, pemburu terlemah Kelas-E diberi peluang kedua melalui Sistem misteri untuk naik level tanpa had.",
-        sources: [
-          { name: "Server VIP 1", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" }
-        ]
-      },
-      {
-        id: "jujutsu-kaisen",
-        title: "Jujutsu Kaisen Season 2 (Shibuya Incident)",
-        alias: "JJK / Gojo Satoru",
-        type: "anime",
-        episodesCount: 23,
-        currentEp: "Ep 23 (Tamat)",
-        genre: "Dark Fantasy, Action, Shounen",
-        rating: "9.0",
-        poster: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=500&auto=format&fit=crop&q=80",
-        synopsis: "Peristiwa malapetaka di Shibuya di mana kutukan bertindak memeterai Gojo Satoru dan pertempuran hidup mati ahli sihir jujutsu bermula.",
-        sources: [
-          { name: "Server VIP 1", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" }
+        rating: "9.5",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png",
+        synopsis: "Sung Jin-Woo, pemburu terlemah kelas-E hampir mati dalam double dungeon berdarah. Dia dianugerahkan Kuasa Sistem yang membolehkannya naik level tanpa had dan memimpin Legion Bayang.",
+        playlistId: "PLRe9ARNnYSY7k91_kB0mgGpMO6eVQqifN",
+        fullVidId: "U1gyhKvAAnc", // Ep 1-25 Full
+        servers: [
+          { name: "⚡ Server 1: Episodes 1-25 Full English", type: "video", vid: "U1gyhKvAAnc" },
+          { name: "🔥 Server 2: Season 1 Complete Story", type: "video", vid: "CjuMioEpM4Q" },
+          { name: "🎬 Server 3: Episode 1 Full HD", type: "video", vid: "9lTUCYsXb08" }
         ]
       },
       {
         id: "demon-slayer",
-        title: "Demon Slayer: Kimetsu no Yaiba Hashira Training Arc",
-        alias: "Kimetsu no Yaiba",
+        title: "Demon Slayer: Kimetsu no Yaiba",
+        alias: "Kimetsu no Yaiba / Tanjiro / 鬼滅の刃",
         type: "anime",
-        episodesCount: 8,
-        currentEp: "Ep 8 (Tamat)",
+        episodesCount: 26,
+        currentEp: "Ep 26 (Full Season)",
         genre: "Historical, Action, Demons",
-        rating: "8.9",
-        poster: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500&auto=format&fit=crop&q=80",
+        rating: "9.4",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg",
         synopsis: "Tanjiro dan para pemburu iblis menjalani latihan rapi bersama Hashira sebagai persediaan menghadapi peperangan terakhir menentang Kibutsuji Muzan.",
-        sources: [
-          { name: "Server VIP 1", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" }
+        playlistId: "PLc4JkADWBgt33SlQAU7NqH6WsSFa57aEZ",
+        fullVidId: "S-EkEuhR7zA", // Ep 1-24 Full
+        servers: [
+          { name: "⚡ Server 1: Season 1 EP1-24 Full", type: "video", vid: "S-EkEuhR7zA" },
+          { name: "🔥 Server 2: Hinokami Chronicles Full", type: "video", vid: "GCJnG6DYEeg" },
+          { name: "🎬 Server 3: Episode 1 Full HD", type: "video", vid: "PTtGwFqpoxQ" }
+        ]
+      },
+      {
+        id: "jujutsu-kaisen",
+        title: "Jujutsu Kaisen",
+        alias: "JJK / Gojo Satoru / 呪術廻戦",
+        type: "anime",
+        episodesCount: 24,
+        currentEp: "Ep 24 (Full Season)",
+        genre: "Dark Fantasy, Action, Shounen",
+        rating: "9.3",
+        poster: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg",
+        synopsis: "Peristiwa malapetaka di Shibuya di mana kutukan bertindak memeterai Gojo Satoru dan pertempuran hidup mati ahli sihir jujutsu bermula.",
+        playlistId: "PLdYPtVlLvz-HfR6uZJbk2jXdhXCgEFKN-",
+        fullVidId: "miiLadou1cw", // Ep 1 Ani-One
+        servers: [
+          { name: "⚡ Server 1: Episode 1 (Ani-One Asia)", type: "video", vid: "miiLadou1cw" },
+          { name: "🔥 Server 2: Episode 2 (Ani-One Asia)", type: "video", vid: "YKnowHCkAA8" },
+          { name: "🎬 Server 3: Special Episode Full Sub", type: "video", vid: "6F3uo4s3fNM" }
         ]
       }
     ];
 
     let currentFilter = 'all';
     let currentAnime = null;
+    let currentServerIndex = 0;
+    let currentEpisodeIndex = 0;
+    let hlsInstance = null;
 
     // Render Grid
     function renderGrid(items) {
       const grid = document.getElementById('animeGrid');
-      document.getElementById('itemCount').innerText = `${items.length} tajuk dijumpai`;
+      document.getElementById('itemCount').innerText = `${items.length} tajuk bersedia distrim`;
 
       if(items.length === 0) {
         grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">
@@ -708,7 +940,12 @@
       grid.innerHTML = items.map(item => `
         <div class="anime-card" onclick="selectAnime('${item.id}')">
           <div class="card-thumb">
-            <img src="${item.poster}" alt="${item.title}" loading="lazy">
+            <img src="${item.poster}" alt="${item.title}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500&auto=format&fit=crop&q=80'">
+            <div class="play-overlay">
+              <div class="play-icon-circle">
+                <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+            </div>
             <span class="badge-ep">${item.currentEp}</span>
             <span class="badge-type ${item.type}">${item.type === 'donghua' ? 'Donghua' : 'Anime'}</span>
           </div>
@@ -734,13 +971,13 @@
       let filtered = CATALOG;
       if (category === 'donghua') {
         filtered = CATALOG.filter(x => x.type === 'donghua');
-        document.getElementById('gridTitle').innerText = '🇨🇳 Donghua Pilihan Ramai';
+        document.getElementById('gridTitle').innerText = '🇨🇳 Donghua 3D Pilihan Ramai (Cultivation / Xianxia)';
       } else if (category === 'anime') {
         filtered = CATALOG.filter(x => x.type === 'anime');
-        document.getElementById('gridTitle').innerText = '🇯🇵 Anime Jepun Popular';
+        document.getElementById('gridTitle').innerText = '🇯🇵 Anime Jepun Popular & Penuh';
       } else if (category === 'trending') {
         filtered = [...CATALOG].sort((a,b) => parseFloat(b.rating) - parseFloat(a.rating));
-        document.getElementById('gridTitle').innerText = '🔥 Paling Top & Penarafan Tinggi';
+        document.getElementById('gridTitle').innerText = '🔥 Paling Top & Penarafan Tertinggi';
       } else {
         document.getElementById('gridTitle').innerText = 'Koleksi Donghua & Anime Terkini';
       }
@@ -769,6 +1006,9 @@
       if(!item) return;
 
       currentAnime = item;
+      currentServerIndex = 0;
+      currentEpisodeIndex = 0;
+
       const playerSec = document.getElementById('playerSection');
       playerSec.style.display = 'block';
 
@@ -777,58 +1017,103 @@
 
       // Render Servers
       const serverContainer = document.getElementById('serverButtons');
-      serverContainer.innerHTML = item.sources.map((s, idx) => `
+      serverContainer.innerHTML = item.servers.map((s, idx) => `
         <button class="server-btn ${idx === 0 ? 'active' : ''}" onclick="switchServer(${idx}, this)">${s.name}</button>
       `).join('');
 
-      // Render Episodes (Generate recent 15 episodes)
-      const epContainer = document.getElementById('episodeList');
-      const totalEp = Math.min(item.episodesCount, 20);
-      let epHtml = '';
-      for(let i = 1; i <= totalEp; i++) {
-        epHtml += `<div class="ep-item ${i === 1 ? 'active' : ''}" onclick="switchEpisode(${i}, this)">Ep ${i}</div>`;
-      }
-      epContainer.innerHTML = epHtml;
+      // Render Episodes List (Generates up to 30 interactive episodes)
+      renderEpisodesUI(item);
 
       // Play default source
-      playSource(item.sources[0].url);
+      loadSelectedStream();
 
       // Scroll smoothly to player
       playerSec.scrollIntoView({ behavior: 'smooth' });
     }
 
+    function renderEpisodesUI(item) {
+      const epContainer = document.getElementById('episodeList');
+      const totalEp = Math.min(item.episodesCount, 40);
+      let epHtml = '';
+      for(let i = 1; i <= totalEp; i++) {
+        epHtml += `<div class="ep-item ${i === 1 ? 'active' : ''}" onclick="switchEpisode(${i - 1}, this)">Ep ${i}</div>`;
+      }
+      epContainer.innerHTML = epHtml;
+    }
+
     function switchServer(idx, btn) {
+      currentServerIndex = idx;
       document.querySelectorAll('.server-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      if(currentAnime && currentAnime.sources[idx]) {
-        playSource(currentAnime.sources[idx].url);
-      }
+      loadSelectedStream();
     }
 
-    function switchEpisode(epNum, element) {
+    function switchEpisode(epIdx, element) {
+      currentEpisodeIndex = epIdx;
       document.querySelectorAll('.ep-item').forEach(b => b.classList.remove('active'));
       element.classList.add('active');
-      // For demo, re-trigger stream
-      if(currentAnime) {
-        playSource(currentAnime.sources[0].url);
+
+      const server = currentAnime.servers[currentServerIndex];
+      if (server.type === 'playlist') {
+        // Jump directly to that episode index in the YouTube playlist
+        const url = `https://www.youtube-nocookie.com/embed/videoseries?list=${currentAnime.playlistId}&index=${epIdx}&autoplay=1`;
+        playIframe(url);
+      } else {
+        // If playing standalone collection or video
+        loadSelectedStream();
       }
     }
 
-    function playSource(url) {
+    function loadSelectedStream() {
+      if(!currentAnime) return;
+      const server = currentAnime.servers[currentServerIndex];
+
+      if (server.type === 'playlist') {
+        const url = `https://www.youtube-nocookie.com/embed/videoseries?list=${currentAnime.playlistId}&index=${currentEpisodeIndex}&autoplay=1`;
+        playIframe(url);
+      } else if (server.type === 'video') {
+        const url = `https://www.youtube-nocookie.com/embed/${server.vid}?autoplay=1`;
+        playIframe(url);
+      }
+    }
+
+    function playIframe(url) {
       const iframe = document.getElementById('videoPlayerFrame');
       const video = document.getElementById('html5VideoPlayer');
 
-      if(url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.ogg')) {
-        iframe.style.display = 'none';
-        iframe.src = '';
-        video.style.display = 'block';
-        video.src = url;
-        video.play().catch(e => console.log('Autoplay blocked'));
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      video.style.display = 'none';
+      video.pause();
+
+      iframe.style.display = 'block';
+      iframe.src = url;
+    }
+
+    function playNativeVideo(url) {
+      const iframe = document.getElementById('videoPlayerFrame');
+      const video = document.getElementById('html5VideoPlayer');
+
+      iframe.style.display = 'none';
+      iframe.src = '';
+
+      video.style.display = 'block';
+
+      if (url.includes('.m3u8') && Hls.isSupported()) {
+        if (hlsInstance) {
+          hlsInstance.destroy();
+        }
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
+          video.play().catch(e => console.log('Autoplay prevent:', e));
+        });
       } else {
-        video.style.display = 'none';
-        video.pause();
-        iframe.style.display = 'block';
-        iframe.src = url;
+        video.src = url;
+        video.play().catch(e => console.log('Autoplay prevent:', e));
       }
     }
 
@@ -850,12 +1135,16 @@
 
       const playerSec = document.getElementById('playerSection');
       playerSec.style.display = 'block';
-      document.getElementById('nowPlayingTitle').innerText = 'Custom Stream';
-      document.getElementById('nowPlayingDesc').innerText = 'Memainkan dari pautan langsung: ' + link;
-      document.getElementById('serverButtons').innerHTML = '';
-      document.getElementById('episodeList').innerHTML = '<div class="ep-item active">Direct Stream</div>';
+      document.getElementById('nowPlayingTitle').innerText = 'Pautan Penstriman Langsung';
+      document.getElementById('nowPlayingDesc').innerText = 'Memainkan dari pautan luaran: ' + link;
+      document.getElementById('serverButtons').innerHTML = '<span style="font-size:0.8rem; color:var(--gold);">Custom Direct Stream</span>';
+      document.getElementById('episodeList').innerHTML = '<div class="ep-item active">Direct Stream 1</div>';
 
-      playSource(link);
+      if(link.includes('.mp4') || link.includes('.m3u8') || link.includes('.webm')) {
+        playNativeVideo(link);
+      } else {
+        playIframe(link);
+      }
       playerSec.scrollIntoView({ behavior: 'smooth' });
     }
 
